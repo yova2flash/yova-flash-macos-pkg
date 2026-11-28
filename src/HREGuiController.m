@@ -58,9 +58,7 @@
 #pragma mark - Theme helpers
 
 - (NSAlert *)styledAlert {
-    NSAlert *alert = [NSAlert new];
-    alert.appearance = [NSAppearance appearanceNamed:NSAppearanceNameVibrantDark];
-    return alert;
+    return [NSAlert new];
 }
 
 - (NSTextField *)labelWithString:(NSString *)string {
@@ -77,7 +75,7 @@
 }
 
 - (void)styleButton:(NSButton *)button primary:(BOOL)primary {
-    button.bezeled = NO;
+    button.bordered = NO;
     button.wantsLayer = YES;
     button.layer.cornerRadius = 6.0;
     button.layer.borderWidth = 1.0;
@@ -126,8 +124,9 @@
     [content addSubview:uuidLabel];
 
     self.uuidField = [[NSTextField alloc] initWithFrame:NSMakeRect(112, 482, 352, 24)];
-    self.uuidField.attributedPlaceholderString = [[NSAttributedString alloc] initWithString:@"Click a scanned device or paste UUID"
-                                                                                  attributes:@{NSForegroundColorAttributeName: [[self class] yovaWhite]}];
+    ((NSTextFieldCell *)self.uuidField.cell).placeholderAttributedString =
+        [[NSAttributedString alloc] initWithString:@"Click a scanned device or paste UUID"
+                                        attributes:@{NSForegroundColorAttributeName: [[self class] yovaWhite]}];
     self.uuidField.backgroundColor = [[self class] yovaBlack];
     self.uuidField.textColor = [[self class] yovaWhite];
     self.uuidField.wantsLayer = YES;
@@ -155,7 +154,7 @@
     self.tableView.rowHeight = 22;
     self.tableView.usesAlternatingRowBackgroundColors = NO;
     self.tableView.backgroundColor = [[self class] yovaBlack];
-    self.tableView.selectionHighlightStyle = NSTableViewSelectionHighlightStyleSourceList;
+    self.tableView.style = NSTableViewStyleSourceList;
     NSArray<NSString *> *identifiers = @[@"uuid", @"name", @"rssi"];
     NSArray<NSString *> *titles = @[@"BLE UUID", @"Name", @"RSSI"];
     NSArray<NSNumber *> *widths = @[@370, @220, @80];

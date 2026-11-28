@@ -31,7 +31,6 @@
 - (void)showAbout:(id)sender {
     (void)sender;
     NSAlert *alert = [NSAlert new];
-    alert.appearance = [NSAppearance appearanceNamed:NSAppearanceNameVibrantDark];
     alert.messageText = @"Yova Flash";
     alert.informativeText = @"Experimental Nearby Recovery tool. Uses macOS private SetupKit and sends one EACS command only after explicit confirmation, the on-screen pairing code, and a reviewed BasicConfig. No UUID authorization list, no firmware download, no activation-lock bypass, no automatic retry.";
     [alert addButtonWithTitle:@"OK"];
