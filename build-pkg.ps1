@@ -21,6 +21,16 @@ function Write-Step([string]$text) {
     Write-Host "== $text ==" -ForegroundColor Cyan
 }
 
+function Invoke-WithRetry([scriptblock]$Action, [int]$Attempts = 5) {
+    for ($i = 1; $i -le $Attempts; $i++) {
+        Write-Host "  attempt $i/$Attempts"
+        $result = & $Action 2>&1
+        if ($LASTEXITCODE -eq 0) { return $result }
+        Write-Host "  failed: $($result | Select-Object -First 1)" -ForegroundColor Yellow
+    }
+    throw "Command failed after $Attempts attempts. Check your network and try again."
+}
+
 Write-Step "Yova Flash - build macOS .pkg on GitHub Actions"
 
 # ---------------------------------------------------------------- git
@@ -75,13 +85,34 @@ $remote = $null
 try { $remote = git remote get-url origin 2>$null } catch { $remote = $null }
 
 if (-not $remote) {
-    $visibility = if ($Private) { "--private" } else { "--public" }
-    Write-Host "Creating $visibility repo '$RepoName'..."
-    gh repo create $RepoName $visibility --source=. --remote=origin --push
-} else {
-    Write-Host "Using existing remote: $remote"
-    git push -u origin main
+    # Use the REST API instead of `gh repo create`: the CLI uses GraphQL,
+    # which can time out on some networks even when REST works.
+    $login = (Invoke-WithRetry { gh api user --jq .login }).ToString().Trim()
+    $visibility = if ($Private) { "true" } else { "false" }
+    Write-Host "Creating repo '$RepoName' under '$login' (private=$visibility)..."
+
+    $existing = gh api "repos/$login/$RepoName" 2>$null
+    if ($LASTEXITCODE -ne 0) {
+        Invoke-WithRetry {
+            gh api -X POST user/repos `
+                -F name=$RepoName `
+                -F "private=$visibility" `
+                -F description="Yova Flash macOS app"
+        } | Out-Null
+    } else {
+        Write-Host "Repo already exists; reusing it."
+    }
+
+    Invoke-WithRetry {
+        gh api -X PATCH "repos/$login/$RepoName" -F "private=$visibility"
+    } | Out-Null
+
+    git remote add origin "https://github.com/$login/$RepoName.git"
+    $remote = "https://github.com/$login/$RepoName.git"
 }
+
+Write-Host "Remote: $remote"
+Invoke-WithRetry { git push -u origin main }
 
 # ---------------------------------------------------------------- workflow
 Write-Step "Starting macOS build"
