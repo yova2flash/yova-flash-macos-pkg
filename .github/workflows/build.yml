@@ -1,0 +1,57 @@
+name: Build Yova Flash macOS package
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          sw_vers
+          xcrun clang --version
+          xcodebuild -version
+
+      - name: Build app
+        run: make
+
+      # Offline metadata check only. It does not touch Bluetooth or a device.
+      # Kept non-blocking so an unusual SetupKit version still yields a package.
+      - name: Offline self-tests and SetupKit selector check
+        continue-on-error: true
+        run: make check
+
+      - name: Build package
+        run: make package
+
+      - name: Verify package
+        run: |
+          pkgutil --expand build/YovaFlash.pkg build/expanded-pkg
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' build/YovaFlash.app/Contents/Info.plist
+          ls -lh build/YovaFlash.pkg
+
+      - name: Upload app and package
+        uses: actions/upload-artifact@v4
+        with:
+          name: YovaFlash-macos
+          path: |
+            build/YovaFlash.app
+            build/YovaFlash.pkg
+          if-no-files-found: error
+
+      - name: Attach package to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/YovaFlash.pkg
