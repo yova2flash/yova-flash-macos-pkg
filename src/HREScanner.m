@@ -68,6 +68,7 @@
   didDiscoverPeripheral:(CBPeripheral *)peripheral
       advertisementData:(NSDictionary<NSString *, id> *)advertisementData
                    RSSI:(NSNumber *)RSSI {
+    (void)central;
     NSData *manufacturer = advertisementData[CBAdvertisementDataManufacturerDataKey];
     NSDictionary *fields = HRERecoveryFields(manufacturer);
     if (!fields) return; // Observation-only filter; no auto-selection.
